@@ -1,0 +1,31 @@
+# Tudo que varia entre ambientes vem de variáveis definidas no infra/docker-compose.yml.
+# Os valores padrão aqui servem só para rodar pela IDE.
+spring:
+  application:
+    name: aplicacao-tcc
+  threads:
+    virtual:
+      enabled: ${VIRTUAL_THREADS:false}   # variável independente do experimento
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/${DB_NOME:tcc}
+    username: ${DB_USUARIO:tcc}
+    password: ${DB_SENHA:tcc-local}
+    hikari:
+      # Tamanho fixo (mínimo = máximo): o pool não cresce no meio da medição.
+      maximum-pool-size: ${DB_POOL:20}
+      minimum-idle: ${DB_POOL:20}
+
+server:
+  port: 8080
+  tomcat:
+    threads:
+      max: ${TOMCAT_THREADS_MAX:200}      # só tem efeito com platform threads
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+tcc:
+  instancia: ${INSTANCIA:local}

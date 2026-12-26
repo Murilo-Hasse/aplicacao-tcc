@@ -1,0 +1,90 @@
+# Não chame direto: use ./stack.sh, que define o modelo de threads e os arquivos .env.
+name: aplicacao-tcc
+
+x-app: &app
+  image: ${IMAGEM:?defina IMAGEM}
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [interna]
+  cpus: ${APP_CPU}
+  mem_limit: ${APP_MEM_MB}m
+  memswap_limit: ${APP_MEM_MB}m   # igual a mem_limit: sem swap
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health"]
+    # Verifica rápido só na subida; depois, 1x por hora, para não gastar CPU durante a medição.
+    start_period: 100s
+    start_interval: 2s
+    interval: 1h
+    timeout: 5s
+
+x-app-env: &app-env
+  VIRTUAL_THREADS: ${VIRTUAL_THREADS:?use ./stack.sh subir platform|virtual}
+  JAVA_TOOL_OPTIONS: ${JVM_OPTS}
+  TOMCAT_THREADS_MAX: ${TOMCAT_THREADS_MAX}
+  DB_HOST: db
+  DB_NOME: tcc
+  DB_USUARIO: tcc
+  DB_SENHA: ${DB_SENHA:?defina DB_SENHA}
+  DB_POOL: ${DB_POOL}
+
+services:
+  nginx:
+    image: nginx:1.30.9-alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro,z
+    depends_on:
+      app-1:
+        condition: service_healthy
+      app-2:
+        condition: service_healthy
+    networks: [externa, interna]
+    ports:
+      # Na VPS, BIND_IP é o IP da rede privada. Portas publicadas pelo Docker ignoram o ufw,
+      # então é este bind que impede o acesso pela internet.
+      - "${BIND_IP:-127.0.0.1}:9999:9999"
+    cpus: ${NGINX_CPU}
+    mem_limit: ${NGINX_MEM_MB}m
+    memswap_limit: ${NGINX_MEM_MB}m
+    ulimits:
+      nofile: 65535
+
+  app-1:
+    <<: *app
+    environment:
+      <<: *app-env
+      INSTANCIA: app-1
+
+  app-2:
+    <<: *app
+    environment:
+      <<: *app-env
+      INSTANCIA: app-2
+
+  db:
+    image: postgres:15.20-alpine
+    command: ["postgres", "-c", "max_connections=${DB_MAX_CONNECTIONS}"]
+    environment:
+      POSTGRES_DB: tcc
+      POSTGRES_USER: tcc
+      POSTGRES_PASSWORD: ${DB_SENHA:?defina DB_SENHA}
+    volumes:
+      - dados:/var/lib/postgresql/data
+    networks: [interna]
+    cpus: ${DB_CPU}
+    mem_limit: ${DB_MEM_MB}m
+    memswap_limit: ${DB_MEM_MB}m
+    healthcheck:
+      # -h força TCP: durante o initdb o servidor temporário só escuta no socket Unix.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tcc", "-d", "tcc"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 1h
+
+networks:
+  externa:
+  interna:
+    internal: true
+
+volumes:
+  dados:

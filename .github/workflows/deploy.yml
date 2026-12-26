@@ -1,0 +1,53 @@
+# Deploy na VPS 2 do environment escolhido. É manual de propósito: um deploy a cada push
+# poderia derrubar a stack no meio de uma bateria de testes.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Environment do GitHub com os dados da VPS
+        type: environment
+        required: true
+      modelo:
+        description: Modelo de threads
+        type: choice
+        options: [platform, virtual]
+      sha:
+        description: Commit já publicado pelo CI (vazio = commit atual da branch)
+        required: false
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency: deploy-${{ inputs.ambiente }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.ambiente }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - name: Configurar SSH
+        env:
+          CHAVE: ${{ secrets.SSH_CHAVE }}
+          HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; echo "$CHAVE" > ~/.ssh/id_ed25519)
+          echo "$HOSTS" > ~/.ssh/known_hosts
+      - name: Enviar imagem e subir a stack
+        env:
+          TOKEN: ${{ github.token }}
+          AMBIENTE: ${{ inputs.ambiente }}
+          MODELO: ${{ inputs.modelo }}
+          SSH_APP: ${{ vars.SSH_APP }}
+          DIR_APP: ${{ vars.DIR_APP }}
+          BIND_IP: ${{ vars.BIND_IP }}
+          DB_SENHA: ${{ secrets.DB_SENHA }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          IMAGEM="ghcr.io/${GITHUB_REPOSITORY,,}:$(git rev-parse HEAD)" infra/deploy.sh "$AMBIENTE" "$MODELO"
