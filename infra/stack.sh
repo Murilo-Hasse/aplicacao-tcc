@@ -42,6 +42,8 @@ smoke() {
   [[ $(grep -c "\"virtual\":$esperado,\"banco\":true" <<<"$respostas") -eq 20 ]] ||
     falhar "modelo de threads ou banco diferente do esperado (virtual=$esperado)"
 
+  curl -fsS --max-time 10 "${url%/infra}/contagem-pessoas" > /dev/null || falhar "tabela pessoas inacessível"
+
   # Limites lidos dos containers em execução, não do arquivo de configuração.
   # shellcheck disable=SC1090
   source <(grep '^ORCAMENTO_' limites.env)

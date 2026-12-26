@@ -35,6 +35,6 @@ remoto() { ssh -o BatchMode=yes -o ServerAliveInterval=15 "$SSH_APP" "$(printf '
 # A imagem vai pelo próprio SSH: a VPS não precisa de credencial do registro.
 docker save "$IMAGEM" | gzip | remoto docker load
 remoto mkdir -p "$DIR_APP"
-tar -cz docker-compose.yml limites.env stack.sh nginx | remoto tar -xz -C "$DIR_APP"
+tar -cz docker-compose.yml limites.env stack.sh nginx db | remoto tar -xz -C "$DIR_APP"
 dotenv | remoto sh -c 'umask 077 && cat > "$1"' sh "$DIR_APP/.env"
 remoto "$DIR_APP/stack.sh" subir "$modelo" < /dev/null

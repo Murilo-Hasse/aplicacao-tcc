@@ -29,3 +29,8 @@ management:
 
 tcc:
   instancia: ${INSTANCIA:local}
+
+logging:
+  level:
+    # Os 400 fazem parte da carga; registrar cada um gastaria CPU e I/O durante a medição.
+    org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: ERROR

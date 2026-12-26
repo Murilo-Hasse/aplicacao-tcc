@@ -70,6 +70,7 @@ services:
       POSTGRES_PASSWORD: ${DB_SENHA:?defina DB_SENHA}
     volumes:
       - dados:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d:ro,z
     networks: [interna]
     cpus: ${DB_CPU}
     mem_limit: ${DB_MEM_MB}m
