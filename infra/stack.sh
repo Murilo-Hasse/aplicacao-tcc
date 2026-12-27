@@ -43,6 +43,8 @@ smoke() {
     falhar "modelo de threads ou banco diferente do esperado (virtual=$esperado)"
 
   curl -fsS --max-time 10 "${url%/infra}/contagem-pessoas" > /dev/null || falhar "tabela pessoas inacessível"
+  [[ $(curl -fsS --max-time 30 "${url%/infra}/relatorio-pdf?mes=2025-12" | head -c 4 | tr -d '\0') == %PDF ]] ||
+    falhar "o relatório não devolveu um PDF"
 
   # Limites lidos dos containers em execução, não do arquivo de configuração.
   # shellcheck disable=SC1090

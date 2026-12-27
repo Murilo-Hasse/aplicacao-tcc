@@ -78,7 +78,7 @@ services:
     healthcheck:
       # -h força TCP: durante o initdb o servidor temporário só escuta no socket Unix.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tcc", "-d", "tcc"]
-      start_period: 60s
+      start_period: 100s   # inclui a carga dos scripts de infra/db
       start_interval: 1s
       interval: 1h
 

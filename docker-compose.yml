@@ -1,0 +1,18 @@
+# Para testar no notebook:
+#
+#   docker compose up -d --build --wait                         Platform Threads
+#   VIRTUAL_THREADS=true docker compose up -d --build --wait    Virtual Threads
+#   docker compose down -v                                      para tudo e apaga o banco
+#
+# É a mesma stack do experimento (infra/docker-compose.yml), com a imagem construída do código
+# local. Para medir desempenho, use infra/deploy.sh e o projeto teste-de-carga-tcc.
+name: aplicacao-tcc
+
+include:
+  - path:
+      - infra/docker-compose.yml
+      - infra/docker-compose.local.yml
+    env_file:
+      - infra/limites.env
+      - infra/alvos/local.env
+      - infra/local.env

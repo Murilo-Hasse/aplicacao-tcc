@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import br.edu.utfpr.tcc.BancoDeTeste;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,28 +15,18 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.MountableFile;
 
 /** Contrato da Rinha 2023 Q3 contra um PostgreSQL real, com o mesmo SQL usado na stack. */
-@Testcontainers
 @AutoConfigureMockMvc
 @SpringBootTest
+@Import(BancoDeTeste.class)
 class PessoaContratoTest {
-
-	@Container
-	@ServiceConnection
-	static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:15.20-alpine")
-			.withCopyFileToContainer(MountableFile.forHostPath("infra/db/01-pessoas.sql"),
-					"/docker-entrypoint-initdb.d/01-pessoas.sql");
 
 	@Autowired
 	MockMvc mvc;

@@ -6,19 +6,34 @@ variável `VIRTUAL_THREADS`.
 - **Cenário 1 (I/O):** `POST /pessoas`, `GET /pessoas/{id}`, `GET /pessoas?t=` e `GET /contagem-pessoas`,
   no contrato da [Rinha 2023 Q3](https://github.com/zanfranceschi/rinha-de-backend-2023-q3).
 - **Validação:** `GET /infra` mostra a instância, o tipo de thread e o acesso ao banco.
-- **Cenário 2 (PDF):** ainda não implementado.
+- **Cenário 2 (PDF):** `GET /relatorio-pdf?mes=2025-12` compara o mês com os dois anteriores: soma em SQL
+  e monta o PDF em memória com OpenPDF e JFreeChart. A base cobre 2025; use de `2025-03` a `2025-12`.
 
 Os testes (`./gradlew test`) precisam do Docker em execução, porque sobem um PostgreSQL.
 
 ## Rodar no notebook
 
 ```bash
-docker build -t aplicacao-tcc:dev .
-IMAGEM=aplicacao-tcc:dev infra/deploy.sh local platform   # ou virtual
-infra/stack.sh parar
+docker compose up -d --build --wait                        # Platform Threads
+VIRTUAL_THREADS=true docker compose up -d --build --wait   # Virtual Threads
+docker compose down -v                                     # para tudo e apaga o banco
 ```
 
-A stack atende em `http://127.0.0.1:9999`. `subir` sempre recria tudo: **os dados do banco são apagados**.
+A stack atende em `http://127.0.0.1:9999`:
+
+```bash
+curl http://127.0.0.1:9999/infra
+curl -i -H 'Content-Type: application/json' http://127.0.0.1:9999/pessoas \
+  -d '{"apelido":"ana","nome":"Ana Barbosa","nascimento":"1985-09-23","stack":["Java"]}'
+curl 'http://127.0.0.1:9999/pessoas?t=ana'
+curl -o relatorio.pdf 'http://127.0.0.1:9999/relatorio-pdf?mes=2025-12'
+```
+
+Os dados sobrevivem a um novo `up`. Os scripts de `infra/db` só rodam com o banco vazio: se mudar
+algum, use `down -v` antes.
+
+Para medir, use `IMAGEM=aplicacao-tcc:dev infra/deploy.sh local platform`, que recria tudo do zero e roda
+o smoke test. As duas formas usam os mesmos containers, então uma substitui a outra.
 
 ## Estrutura da infra
 
@@ -26,10 +41,23 @@ A stack atende em `http://127.0.0.1:9999`. `subir` sempre recria tudo: **os dado
 |---|---|
 | `infra/limites.env` | CPU, memória, JVM, Tomcat e pool de conexões |
 | `infra/docker-compose.yml` | Nginx, `app-1`, `app-2` e PostgreSQL |
-| `infra/db/` | SQL que cria a tabela no banco vazio |
+| `infra/db/` | SQL que cria e carrega as tabelas no banco vazio |
 | `infra/stack.sh` | Sobe, testa, mede e derruba a stack; roda na máquina da aplicação |
 | `infra/deploy.sh` | Leva a imagem e a infra até um alvo e chama o `stack.sh` |
 | `infra/alvos/` | Um arquivo por máquina |
+
+## Base de vendas
+
+`infra/db/02-vendas.sql` é gerado por `scripts/gerar_vendas.py` (Faker, seed fixa) e tem quatro tabelas:
+`clientes`, `produtos`, `vendas` e `itens_venda`. Para mudar a base, edite o script e rode:
+
+```bash
+pip install -r scripts/requirements.txt
+python3 scripts/gerar_vendas.py
+```
+
+O volume foi calibrado para o PostgreSQL não ser o gargalo: com a JVM quente, ele usa pouco mais da
+metade do seu limite de CPU quando a API satura. Se aumentar o volume, meça de novo com `infra/stack.sh recursos`.
 
 ## Usar uma VPS
 

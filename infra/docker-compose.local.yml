@@ -1,0 +1,6 @@
+# Complemento usado só pelo docker-compose.yml da raiz: constrói a imagem do código local.
+services:
+  app-1:
+    build: ..
+  app-2:
+    build: ..
